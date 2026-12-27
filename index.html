@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classic Teddy</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:radial-gradient(ellipse at 50% 35%,#624332,#211510 75%);
+ color:#ffe7cc;
+ font-family:Tahoma,Arial,sans-serif;
+ text-align:center;
+}
+#scene{
+ width:100%;
+ height:72svh;
+ touch-action:none;
+}
+canvas{display:block}
+h1{font-size:24px;margin:8px}
+p{font-size:14px;color:#d9bfa7}
+button{
+ background:#803044;
+ color:white;
+ border:0;
+ border-radius:24px;
+ padding:12px 28px;
+ font-size:16px;
+ cursor:pointer;
+}
+#heart{
+ position:fixed;
+ top:22%;
+ left:50%;
+ font-size:46px;
+ opacity:0;
+ pointer-events:none;
+}
+#heart.show{animation:float 1.5s ease-out}
+@keyframes float{
+ 0%{opacity:0;transform:translate(-50%,20px) scale(.5)}
+ 25%{opacity:1;transform:translate(-50%,0) scale(1.2)}
+ 100%{opacity:0;transform:translate(-50%,-90px) scale(.8)}
+}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="heart">❤️</div>
+<h1>خرس کوچولوی قهوه‌ای</h1>
+<p>انگشتت رو بکش تا خرس بچرخه</p>
+<button id="wave">دست تکون بده 🧸</button>
+
+<script type="module">
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+const host=document.getElementById("scene");
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,.1,100);
+camera.position.set(0,1.45,7.8);
+camera.lookAt(0,1.45,0);
+
+const renderer=new THREE.WebGLRenderer({
+ antialias:true,alpha:true
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setClearColor(0x000000,0);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.25;
+host.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffe5c7,0x72503e,2.1));
+const light=new THREE.DirectionalLight(0xffe4bd,3);
+light.position.set(-3,5,5);
+scene.add(light);
+const rim=new THREE.DirectionalLight(0xffc4a1,2);
+rim.position.set(3,3,-3);
+scene.add(rim);
+
+const bear=new THREE.Group();
+scene.add(bear);
+const sphere=new THREE.SphereGeometry(1,32,24);
+const fur=new THREE.MeshStandardMaterial({
+ color:0x98603b,roughness:1
+});
+const cream=new THREE.MeshStandardMaterial({
+ color:0xe3b98a,roughness:1
+});
+const dark=new THREE.MeshStandardMaterial({
+ color:0x21130f,roughness:.2
+});
+const red=new THREE.MeshStandardMaterial({
+ color:0x84233d,roughness:.65
+});
+
+function ball(parent,mat,x,y,z,a,b,c){
+ const m=new THREE.Mesh(sphere,mat);
+ m.position.set(x,y,z);
+ m.scale.set(a,b,c);
+ parent.add(m);
+ return m;
+}
+
+// Small surface tufts give the fabric a soft texture.
+const tuftGeo=new THREE.IcosahedronGeometry(1,0);
+function plush(parent,x,y,z,a,b,c){
+ ball(parent,fur,x,y,z,a,b,c);
+ const count=650;
+ const tufts=new THREE.InstancedMesh(tuftGeo,fur,count);
+ const obj=new THREE.Object3D();
+ for(let i=0;i<count;i++){
+  const v=1-2*(i+.5)/count;
+  const r=Math.sqrt(1-v*v);
+  const angle=i*2.399963;
+  obj.position.set(
+   x+a*r*Math.cos(angle),
+   y+b*v,
+   z+c*r*Math.sin(angle)
+  );
+  const s=.018+Math.random()*.014;
+  obj.scale.set(s,s*1.2,s);
+  obj.updateMatrix();
+  tufts.setMatrixAt(i,obj.matrix);
+ }
+ parent.add(tufts);
+}
+
+plush(bear,0,1.02,0,.72,.86,.53);
+ball(bear,cream,0,1.03,.46,.46,.59,.13);
+
+for(const side of [-1,1]){
+ plush(bear,side*.51,2.62,0,.36,.37,.23);
+ ball(bear,cream,side*.51,2.64,.19,.22,.23,.09);
+ plush(bear,side*.53,.43,.32,.43,.44,.53);
+ ball(bear,cream,side*.53,.43,.78,.28,.29,.09);
+}
+
+const head=new THREE.Group();
+head.position.set(0,2.13,0);
+bear.add(head);
+plush(head,0,0,0,.82,.73,.62);
+ball(head,cream,0,-.22,.53,.47,.32,.24);
+ball(head,dark,0,-.08,.76,.19,.13,.13);
+
+const eyes=[];
+for(const side of [-1,1]){
+ const eye=ball(head,dark,side*.32,.15,.56,.115,.14,.10);
+ eyes.push(eye);
+ ball(head,new THREE.MeshBasicMaterial({color:0xffffff}),
+ side*.32-.03,.20,.65,.028,.028,.02);
+}
+function line(parent,points,r,mat){
+ const curve=new THREE.CatmullRomCurve3(
+ points.map(p=>new THREE.Vector3(...p))
+ );
+ parent.add(new THREE.Mesh(
+ new THREE.TubeGeometry(curve,24,r,8,false),mat));
+}
+line(head,[[-.19,-.30,.75],[0,-.38,.77],[.19,-.30,.75]],.018,dark);
+line(head,[[0,-.17,.79],[0,-.30,.78]],.015,dark);
+
+const arms=[];
+for(const side of [-1,1]){
+ const arm=new THREE.Group();
+ arm.position.set(side*.61,1.48,0);
+ bear.add(arm);
+ plush(arm,side*.13,-.39,0,.27,.53,.28);
+ ball(arm,cream,side*.13,-.74,.13,.19,.18,.13);
+ arm.rotation.z=side*.23;
+ arms.push(arm);
+}
+
+for(const side of [-1,1]){
+ const bow=ball(bear,red,side*.23,1.65,.52,.25,.17,.12);
+ bow.rotation.z=side*.35;
+}
+ball(bear,red,0,1.65,.62,.13,.13,.11);
+
+const floor=new THREE.Mesh(
+ new THREE.CircleGeometry(1.18,64),
+ new THREE.MeshStandardMaterial({color:0x533b2e,roughness:1})
+);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-.03;
+scene.add(floor);
+
+function resize(){
+ const w=host.clientWidth,h=host.clientHeight;
+ camera.aspect=w/h;
+ camera.position.z=Math.max(7.8,3.8/camera.aspect);
+ camera.updateProjectionMatrix();
+ renderer.setSize(w,h);
+}
+window.addEventListener("resize",resize);
+resize();
+
+let target=0,drag=false,moved=false,lastX=0,waveUntil=0;
+const heart=document.getElementById("heart");
+function wave(){
+ waveUntil=performance.now()+2200;
+ heart.classList.remove("show");
+ void heart.offsetWidth;
+ heart.classList.add("show");
+}
+document.getElementById("wave").onclick=wave;
+host.addEventListener("pointerdown",e=>{
+ drag=true;moved=false;lastX=e.clientX;
+ host.setPointerCapture(e.pointerId);
+});
+host.addEventListener("pointermove",e=>{
+ if(!drag)return;
+ const dx=e.clientX-lastX;
+ if(Math.abs(dx)>2)moved=true;
+ target+=dx*.012;
+ lastX=e.clientX;
+});
+host.addEventListener("pointerup",()=>{
+ if(drag&&!moved)wave();
+ drag=false;
+});
+host.addEventListener("pointercancel",()=>drag=false);
+
+function animate(now){
+ const t=now/1000;
+ bear.rotation.y+=(target-bear.rotation.y)*.12;
+ head.rotation.z=Math.sin(t*1.4)*.035;
+ const active=now<waveUntil;
+ arms[1].rotation.z=active?2.25+Math.sin(t*12)*.35:.23;
+ const blink=(t%4.5)<.13;
+ eyes.forEach(e=>e.scale.y=blink?.018:.14);
+ renderer.render(scene,camera);
+ requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
